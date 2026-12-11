@@ -92,9 +92,12 @@ function amendmentLabel(r){
  if(r.amendment_type==="8"||["Repeal","Expire","LossOfEffectiveness"].includes(r.repeal_status))return "廃止等";
  return "履歴";
 }
-async function showDetail(i){
+async function showDetail(i,button){
  const x=window.visibleRows?.[i];if(!x)return;
- const box=$("detail-"+i);box.innerHTML='<div class="detail">改正履歴を取得しています…</div>';
+ const box=$("detail-"+i);
+ if(box.dataset.open==="1"){box.innerHTML="";box.dataset.open="0";if(button)button.setAttribute("aria-expanded","false");return}
+ box.dataset.open="1";if(button)button.setAttribute("aria-expanded","true");
+ box.innerHTML='<div class="detail">改正履歴を取得しています…</div>';
  if(!x.law_id){box.innerHTML='<div class="detail error">法令IDが更新一覧に含まれていません。</div>';return}
  try{
   const data=await api("law_revisions/"+encodeURIComponent(x.law_id));
