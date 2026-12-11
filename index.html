@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17365d">
+<title>法令改正モニター</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#182230;background:#f4f6f9}
+*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:white;padding:22px 18px 18px}h1{font-size:1.35rem;margin:0 0 7px}.sub{font-size:.82rem;opacity:.86}main{max-width:900px;margin:auto;padding:16px}.panel{background:white;border:1px solid #dce2e9;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px #14213d0b}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select,button{font:inherit;border:1px solid #cbd3dd;border-radius:8px;padding:11px;background:white;min-width:0}button{background:#17365d;color:white;border:0;font-weight:600}.full{grid-column:1/-1}.meta{font-size:.82rem;color:#586575}.item{padding:14px 2px;border-bottom:1px solid #e7ebf0}.item:last-child{border:0}.name{font-weight:700;line-height:1.5}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.chip{font-size:.72rem;background:#edf2f7;padding:3px 7px;border-radius:5px;color:#334155}.item a{color:#1455a0;text-decoration:none;font-size:.86rem}.empty{color:#657184;text-align:center;padding:28px 8px}.notice{font-size:.8rem;color:#566273;line-height:1.6}.error{color:#a12b2b}.footer{text-align:center;font-size:.75rem;color:#657184;padding:12px}
+@media(min-width:650px){.controls{grid-template-columns:2fr 1fr 1fr auto}.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><h1>法令改正モニター</h1><div class="sub">e-Gov法令検索の更新法令情報を日次で確認</div></header>
+<main>
+<section class="panel">
+ <div class="controls">
+  <input id="q" class="full" type="search" placeholder="法令名・改正法令名・法令番号で検索">
+  <input id="from" type="date" aria-label="開始日">
+  <input id="to" type="date" aria-label="終了日">
+  <select id="kind"><option value="">すべての法令種別</option><option>法律</option><option>政令</option><option>府省令</option><option>規則</option><option>その他</option></select>
+  <button id="reload">再読み込み</button>
+ </div>
+</section>
+<section class="panel">
+ <div id="status" class="meta">更新情報を読み込んでいます…</div>
+ <div id="results"><div class="empty">データを取得しています。</div></div>
+</section>
+<section class="panel notice">
+<strong>データについて</strong><br>
+本サイトはe-Gov法令API Version 1の「更新法令一覧」を表示します。更新情報はGitHub Actionsにより毎日取得する設計です。APIに掲載された更新情報を確認するための補助ツールであり、官報の即時監視、改正法令の全件網羅、施行内容の法的評価を保証するものではありません。重要な改正は必ず官報・所管府省・e-Gov法令検索の原資料で確認してください。
+</section>
+<div class="footer">情報源：e-Gov法令検索 法令API ／ 最終取得日時はデータ表示欄に記載</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let records=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmt(s){if(!s||s.length!==8)return s||"日付不明";return s.slice(0,4)+"/"+s.slice(4,6)+"/"+s.slice(6,8)}
+function render(){
+ const q=$("q").value.trim().toLowerCase(),from=$("from").value.replaceAll("-",""),to=$("to").value.replaceAll("-",""),kind=$("kind").value;
+ const rows=records.filter(x=>(!q||[x.law_name,x.amend_name,x.law_no,x.amend_no].join(" ").toLowerCase().includes(q))&&(!from||x.update_date>=from)&&(!to||x.update_date<=to)&&(!kind||x.law_type===kind));
+ $("status").textContent=rows.length+"件表示 ／ 取得データ "+records.length+"件";
+ $("results").innerHTML=rows.length?rows.sort((a,b)=>b.update_date.localeCompare(a.update_date)).map(x=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+(x.auth_flag==="1"?'<div class="meta">所管課確認中</div>':"")+(x.law_url?'<a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a>':"")+'</article>').join(""):'<div class="empty">条件に一致する更新情報はありません。</div>';
+}
+async function load(){ $("status").textContent="更新情報を読み込んでいます…";try{const r=await fetch("./data/updates.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();records=d.items||[];$("status").textContent="最終取得："+(d.fetched_at||"不明")+" ／ "+records.length+"件";render()}catch(e){$("status").textContent="データを読み込めませんでした。時間をおいて再読み込みしてください。";$("results").innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}}
+["q","from","to","kind"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",render));$("reload").addEventListener("click",load);load();
+</script>
+</body></html>
