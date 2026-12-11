@@ -199,7 +199,7 @@ function textSimilarity(a,b){
 function pairChangedBlocks(newer,older){
  const newLeft=new Set(newer),oldLeft=new Set(older),pairs=[];
  const oldByKey=new Map(older.map(x=>[x.key,x]));
- newer.forEach(n=>{const o=oldByKey.get(n.key);if(o){pairs.push({n,o});newLeft.delete(n);oldLeft.delete(o)}});
+ newer.forEach(n=>{const o=oldByKey.get(n.key);if(o&&textSimilarity(n.text,o.text)>=0.28){pairs.push({n,o});newLeft.delete(n);oldLeft.delete(o)}});
  // Match renumbered/moved paragraphs or items by textual similarity within the same article.
  const candidates=[];
  newLeft.forEach(n=>oldLeft.forEach(o=>{
