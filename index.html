@@ -137,10 +137,10 @@ function collectCompareBlocks(root){
   const tag=n.tag||"",a=n.attr||{},kids=n.children||[];
   if(tag==="Article"){
    const num=String(a.Num||"");
-   const title=(Array.isArray(kids)?kids.filter(x=>x&&["ArticleTitle","ArticleCaption"].includes(x.tag)).map(lawTextContent).join(" "):"").trim();
-   const next=[...path,"第"+(num||"?")+"条"+(title?" "+title:"")];
-   out.push({key:next.join("/"),label:next.join(" "),text:""});
-   (Array.isArray(kids)?kids:[]).forEach(x=>walk(x,next));
+   const caption=(Array.isArray(kids)?kids.filter(x=>x&&x.tag==="ArticleCaption").map(lawTextContent).join("").trim():"").replace(/^（/,"（");
+   const articleLabel="第"+(num||"?")+"条"+(caption?" "+caption:"");
+   const next=[...path,articleLabel];
+   (Array.isArray(kids)?kids:[]).forEach(x=>{if(x&&x.tag!=="ArticleTitle"&&x.tag!=="ArticleCaption")walk(x,next)});
    return;
   }
   if(tag==="Paragraph"||tag==="Item"){
