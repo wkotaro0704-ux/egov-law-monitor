@@ -126,6 +126,6 @@ Path("data/laws.json").write_text(json.dumps({
     "total_count":total_count,
     "count":len(catalog),
     "items":catalog
-},ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 print("Wrote complete catalogue:",len(catalog),"records")
 
