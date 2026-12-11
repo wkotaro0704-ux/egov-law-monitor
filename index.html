@@ -90,6 +90,8 @@ function nodeText(n){
  if(typeof n==="string"||typeof n==="number")return String(n);
  if(Array.isArray(n))return n.map(nodeText).join("");
  if(typeof n!=="object")return "";
+ if(typeof n.text==="string")return n.text;
+ if(typeof n.value==="string")return n.value;
  if(n.tag==="Ruby")return nodeText(n.children);
  if(n.tag==="Rt")return "";
  if(n.tag==="Line")return nodeText(n.children)+"\\n";
@@ -107,11 +109,13 @@ function renderLawNode(n){
  if(tag==="Article")return '<section class="law-article"><h4>'+esc(at.Num||"")+' '+esc((kids||[]).filter(x=>x.tag==="ArticleTitle").map(nodeText).join(""))+' '+esc((kids||[]).filter(x=>x.tag==="ArticleCaption").map(nodeText).join(""))+'</h4>'+children+'</section>';
  if(tag==="Paragraph")return '<div class="law-paragraph">'+(at.Num&&at.Num!=="1"?'<b>'+esc(at.Num)+'　</b>':"")+children+'</div>';
  if(tag==="Item")return '<div class="law-item">'+children+'</div>';
- if(tag==="Sentence"||tag==="Column")return '<span>'+children+'</span>';
- if(tag==="ArticleTitle"||tag==="ArticleCaption"||tag==="ParagraphNum"||tag==="ItemTitle"||tag==="ItemSentence")return "";
+ if(tag==="Sentence"||tag==="ParagraphSentence"||tag==="ItemSentence"||tag==="Column"||tag==="String"||tag==="Text")return '<span>'+children+(text&&!children?escText:"")+'</span>';
+ if(tag==="ArticleTitle"||tag==="ArticleCaption"||tag==="ParagraphNum"||tag==="ItemTitle")return "";
  if(tag==="MainProvision"||tag==="SupplProvision"||tag==="Chapter"||tag==="Section"||tag==="Part"||tag==="Subsection")return '<div class="law-group">'+children+'</div>';
  if(tag==="Law"||tag==="LawBody"||tag==="TOC"||tag==="Preamble")return children;
  if(text&&!children)return '<div class="law-text">'+escText+'</div>';
+ if(!children&&typeof n.text==="string")return '<span>'+esc(n.text)+'</span>';
+ if(!children&&typeof n.value==="string")return '<span>'+esc(n.value)+'</span>';
  return children;
 }
 window.loadRevision=async function(i,id){
