@@ -148,7 +148,8 @@ function collectCompareBlocks(root){
    const label=tag==="Paragraph"?"第"+(num||"1")+"項":"第"+(num||"?")+"号";
    const next=[...path,label];
    const text=lawTextContent(kids).replace(/\\s+/g," ").trim();
-   if(text)out.push({key:next.join("/"),label:next.join(" "),text});
+   const displayPath=next.filter((part,index)=>index<path.length&&!/^第[0-9０-９一二三四五六七八九十]+[項号]$/.test(part));
+   if(text)out.push({key:next.join("/"),label:displayPath.join(" "),text});
    (Array.isArray(kids)?kids:[]).forEach(x=>{
     if(x&&["Paragraph","Item"].includes(x.tag))walk(x,next);
    });
