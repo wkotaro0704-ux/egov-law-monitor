@@ -12,9 +12,10 @@
 </style>
 </head>
 <body>
-<header><h1>法令改正モニター</h1><div class="sub">e-Gov法令検索の更新法令情報を日次で確認</div></header>
+<header><h1>法令改正モニター</h1><div class="sub">e-Gov法令全件の検索・閲覧と改正情報の確認</div></header>
 <main>
 <section class="panel">
+ <div class="actions" style="margin-bottom:10px"><button id="mode-updates" class="secondary" type="button">改正・更新情報</button><button id="mode-catalog" class="secondary" type="button">法令全件を検索</button></div>
  <div class="controls">
   <input id="q" class="full" type="search" placeholder="法令名・改正法令名・法令番号で検索">
   <input id="from" type="date" aria-label="開始日">
@@ -29,16 +30,27 @@
 </section>
 <section class="panel notice">
 <strong>データについて</strong><br>
-本サイトはe-Gov法令API Version 1の「更新法令一覧」を表示します。更新情報はGitHub Actionsにより毎日取得する設計です。APIに掲載された更新情報を確認するための補助ツールであり、官報の即時監視、改正法令の全件網羅、施行内容の法的評価を保証するものではありません。重要な改正は必ず官報・所管府省・e-Gov法令検索の原資料で確認してください。
+本サイトはe-Gov法令API Version 1の更新法令一覧と、Version 2の法令一覧を利用します。法令全件の一覧情報は毎日取得し、条文本文・改正履歴は選択時にe-Gov APIから取得します。法令データの収録範囲・更新状況はe-Gov公式情報に依存します。重要な改正は必ず官報・所管府省・e-Gov法令検索の原資料で確認してください。
 </section>
 <div class="footer">情報源：e-Gov法令検索 法令API ／ 最終取得日時はデータ表示欄に記載</div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let records=[];
+const $=id=>document.getElementById(id);let records=[],catalogRecords=[],mode="updates";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function fmt(s){s=String(s??"");if(s.length!==8)return s||"不明";return s.slice(0,4)+"/"+s.slice(4,6)+"/"+s.slice(6,8)}
 function render(){
  const q=$("q").value.trim().toLowerCase(),from=$("from").value.replaceAll("-",""),to=$("to").value.replaceAll("-",""),kind=$("kind").value;
+ $("from").style.display=mode==="catalog"?"none":"";
+ $("to").style.display=mode==="catalog"?"none":"";
+ $("mode-updates").classList.toggle("secondary",mode!=="updates");
+ $("mode-catalog").classList.toggle("secondary",mode!=="catalog");
+ if(mode==="catalog"){
+  const rows=catalogRecords.filter(x=>(!q||[x.law_name,x.law_no].join(" ").toLowerCase().includes(q))&&(!kind||x.law_type===kind));
+  window.visibleRows=rows;
+  $("status").textContent="法令全件："+catalogRecords.length+"件（e-Gov収録総数："+(window.catalogTotal??catalogRecords.length)+"件）／ 最終取得："+(window.catalogFetched||"不明");
+  $("results").innerHTML=rows.length?rows.map((x,i)=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">'+esc(x.enforcement_status==="CurrentEnforced"?"施行中":x.enforcement_status==="UnEnforced"?"未施行":x.enforcement_status==="PreviousEnforced"?"過去に施行":x.enforcement_status||"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.promulgation_date?'<div class="meta">公布日：'+esc(jpDate(x.promulgation_date))+'</div>':"")+'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+')">改正履歴・本文</button></div><div id="detail-'+i+'"></div></article>').join(""):'<div class="empty">条件に一致する法令はありません。</div>';
+  return;
+ }
  const rows=records.filter(x=>(!q||[x.law_name,x.amend_name,x.law_no,x.amend_no].join(" ").toLowerCase().includes(q))&&(!from||x.update_date>=from)&&(!to||x.update_date<=to)&&(!kind||x.law_type===kind));
  $("status").textContent=rows.length+"件表示 ／ 取得データ "+records.length+"件";
  $("results").innerHTML=rows.length?rows.sort((a,b)=>b.update_date.localeCompare(a.update_date)).map((x,i)=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+(x.law_url?'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>':'<div class="actions"><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>')+'<div id="detail-'+i+'"></div></article>').join(""):'<div class="empty">条件に一致する更新情報はありません。</div>';
@@ -267,7 +279,23 @@ window.loadRevision=async function(i,id,button){
   node.innerHTML='<div class="law-view"><h3>法令本文</h3><div class="meta">'+esc(rev.law_title||law.law_title||"法令名")+' ／ 施行日：'+esc(jpDate(rev.amendment_enforcement_date))+' ／ '+esc(statusLabel(rev.current_revision_status))+'</div>'+renderLawNode(full)+'<details><summary>この版のAPI原データ</summary><pre>'+esc(JSON.stringify({law_info:law,revision_info:rev},null,2))+'</pre></details></div>';
  }catch(e){node.innerHTML='<h3 class="error">本文取得エラー</h3><div class="meta">'+esc(e.message)+'</div>'}
 };
-async function load(){ $("status").textContent="更新情報を読み込んでいます…";try{const r=await fetch("./data/updates.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();records=d.items||[];$("status").textContent="最終取得："+(d.fetched_at||"不明")+" ／ "+records.length+"件";render()}catch(e){$("status").textContent="データを読み込めませんでした。時間をおいて再読み込みしてください。";$("results").innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}}
+async function load(){
+ $("status").textContent="法令データを読み込んでいます…";
+ try{
+  const [u,l]=await Promise.all([
+   fetch("./data/updates.json?ts="+Date.now(),{cache:"no-store"}),
+   fetch("./data/laws.json?ts="+Date.now(),{cache:"no-store"})
+  ]);
+  if(!u.ok)throw Error("更新情報 HTTP "+u.status);
+  if(!l.ok)throw Error("法令全件データ HTTP "+l.status);
+  const ud=await u.json(),ld=await l.json();
+  records=ud.items||[];catalogRecords=ld.items||[];
+  window.catalogTotal=ld.total_count;window.catalogFetched=ld.fetched_at;
+  render();
+ }catch(e){$("status").textContent="データを読み込めませんでした。時間をおいて再読み込みしてください。";$("results").innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}
+}
+$("mode-updates").addEventListener("click",()=>{mode="updates";render()});
+$("mode-catalog").addEventListener("click",()=>{mode="catalog";render()});
 ["q","from","to","kind"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",render));$("reload").addEventListener("click",load);load();
 </script>
 </body></html>
