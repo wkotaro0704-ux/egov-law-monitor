@@ -69,7 +69,7 @@ async function showDetail(i){
   const ids=findRevisionIds(data);
   box.innerHTML='<div class="detail"><h2>'+esc(x.law_name)+'</h2><div class="meta">法令ID：'+esc(x.law_id)+' ／ 法令番号：'+esc(x.law_no)+'</div><h3>改正履歴（e-Gov API Version 2）</h3><div id="revs-'+i+'"></div><div class="api-note">履歴データはAPIの返却内容を表示しています。改正区分・施行日等は返却項目がある場合に確認できます。</div><h3>API応答（原データ）</h3><details><summary>JSONを表示</summary><pre>'+pretty(data)+'</pre></details></div>';
   const list=$("revs-"+i);
-  if(ids.length){list.innerHTML=ids.map((id,n)=>'<div class="rev"><span class="tag">履歴 '+(n+1)+'</span><code>'+esc(id)+'</code><div class="actions"><button class="secondary" onclick="loadRevision('+i+','+JSON.stringify(id)+')">この時点の条文を表示</button></div></div>').join("")}
+  if(ids.length){list.innerHTML=ids.map((id,n)=>'<div class="rev"><span class="tag">履歴 '+(n+1)+'</span><code>'+esc(id)+'</code><div class="actions"><button class="secondary" data-rid="'+esc(id)+'" onclick="loadRevision('+i+',this.dataset.rid)">この時点の条文を表示</button></div></div>').join("")}
   else list.innerHTML='<div class="meta">レスポンスから履歴IDを抽出できませんでした。下のJSONでAPIの返却構造を確認できます。</div>';
  }catch(e){box.innerHTML='<div class="detail error">改正履歴を取得できませんでした：'+esc(e.message)+'<p class="api-note">APIの応答形式・ブラウザからの接続制限を確認する必要があります。</p></div>'}
 }
