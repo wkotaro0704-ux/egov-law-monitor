@@ -136,9 +136,11 @@ function collectCompareBlocks(root){
   if(Array.isArray(n)){n.forEach(x=>walk(x,path));return}
   const tag=n.tag||"",a=n.attr||{},kids=n.children||[];
   if(tag==="Article"){
-   const num=String(a.Num||"");
+   const rawNum=String(a.Num||"");
+   const numMatch=rawNum.match(/^(\\d+)[_-](\\d+)$/);
+   const articleNumber=numMatch?numMatch[1]+"条の"+numMatch[2]:rawNum;
    const caption=(Array.isArray(kids)?kids.filter(x=>x&&x.tag==="ArticleCaption").map(lawTextContent).join("").trim():"").replace(/^（/,"（");
-   const articleLabel="第"+(num||"?")+"条"+(caption?" "+caption:"");
+   const articleLabel="第"+(articleNumber||"?")+"条"+(caption?" "+caption:"");
    const next=[...path,articleLabel];
    (Array.isArray(kids)?kids:[]).forEach(x=>{if(x&&x.tag!=="ArticleTitle"&&x.tag!=="ArticleCaption")walk(x,next)});
    return;
