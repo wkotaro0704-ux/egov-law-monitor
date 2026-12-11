@@ -167,7 +167,7 @@ function renderLawNode(n){
   const title=childArray.filter(x=>x&&x.tag==="ItemTitle").map(nodeText).join("").trim();
   const body=childArray.filter(x=>x&&x.tag!=="ItemTitle").map(renderLawNode).join("");
   const itemNum=title||kanjiNumber(num);
-  return '<div class="law-item"><span class="law-item-num">　'+esc(itemNum)+'　</span><span class="law-provision-text">'+body+'</span></div>';
+  return '<div class="law-item"><span class="law-item-num">　'+esc(itemNum)+'</span><span class="law-provision-text">'+body+'</span></div>';
  }
  if(tag==="Sentence"||tag==="ParagraphSentence"||tag==="ItemSentence"||tag==="Column"||tag==="String"||tag==="Text")return '<span>'+children+(text&&!children?escText:"")+'</span>';
  if(tag==="ArticleTitle"||tag==="ArticleCaption"||tag==="ParagraphNum"||tag==="ItemTitle")return "";
