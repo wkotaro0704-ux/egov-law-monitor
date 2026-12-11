@@ -26,7 +26,7 @@
 </section>
 <section class="panel">
  <div id="status" class="meta">更新情報を読み込んでいます…</div>
- <div id="results"><div class="empty">データを取得しています。</div></div>
+ <div id="results"><div class="empty">データを取得しています。</div></div><div id="pagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap"></div>
 </section>
 <section class="panel notice">
 <strong>データについて</strong><br>
@@ -35,7 +35,7 @@
 <div class="footer">情報源：e-Gov法令検索 法令API ／ 最終取得日時はデータ表示欄に記載</div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let records=[],catalogRecords=[],mode="updates";
+const $=id=>document.getElementById(id);let records=[],catalogRecords=[],mode="updates",currentPage=1;const PAGE_SIZE=50;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function fmt(s){s=String(s??"");if(s.length!==8)return s||"不明";return s.slice(0,4)+"/"+s.slice(4,6)+"/"+s.slice(6,8)}
 function render(){
@@ -44,18 +44,31 @@ function render(){
  $("to").style.display=mode==="catalog"?"none":"";
  $("mode-updates").classList.toggle("secondary",mode!=="updates");
  $("mode-catalog").classList.toggle("secondary",mode!=="catalog");
+ let rows;
  if(mode==="catalog"){
-  const rows=catalogRecords.filter(x=>(!q||[x.law_name,x.law_no].join(" ").toLowerCase().includes(q))&&(!kind||x.law_type===kind));
+  rows=catalogRecords.filter(x=>(!q||[x.law_name,x.law_no].join(" ").toLowerCase().includes(q))&&(!kind||x.law_type===kind));
   window.visibleRows=rows;
-  $("status").textContent="法令全件："+catalogRecords.length+"件（e-Gov収録総数："+(window.catalogTotal??catalogRecords.length)+"件）／ 最終取得："+(window.catalogFetched||"不明");
-  $("results").innerHTML=rows.length?rows.map((x,i)=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">'+esc(x.enforcement_status==="CurrentEnforced"?"施行中":x.enforcement_status==="UnEnforced"?"未施行":x.enforcement_status==="PreviousEnforced"?"過去に施行":x.enforcement_status||"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.promulgation_date?'<div class="meta">公布日：'+esc(jpDate(x.promulgation_date))+'</div>':"")+'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+')">改正履歴・本文</button></div><div id="detail-'+i+'"></div></article>').join(""):'<div class="empty">条件に一致する法令はありません。</div>';
-  return;
+  $("status").textContent="検索結果 "+rows.length+"件 ／ e-Gov収録総数："+(window.catalogTotal??catalogRecords.length)+"件 ／ 1ページ最大50件";
+ }else{
+  rows=records.filter(x=>(!q||[x.law_name,x.amend_name,x.law_no,x.amend_no].join(" ").toLowerCase().includes(q))&&(!from||x.update_date>=from)&&(!to||x.update_date<=to)&&(!kind||x.law_type===kind)).sort((a,b)=>b.update_date.localeCompare(a.update_date));
+  window.visibleRows=rows;
+  $("status").textContent="検索結果 "+rows.length+"件 ／ 取得データ "+records.length+"件 ／ 1ページ最大50件";
  }
- const rows=records.filter(x=>(!q||[x.law_name,x.amend_name,x.law_no,x.amend_no].join(" ").toLowerCase().includes(q))&&(!from||x.update_date>=from)&&(!to||x.update_date<=to)&&(!kind||x.law_type===kind));
- $("status").textContent=rows.length+"件表示 ／ 取得データ "+records.length+"件";
- $("results").innerHTML=rows.length?rows.sort((a,b)=>b.update_date.localeCompare(a.update_date)).map((x,i)=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+(x.law_url?'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>':'<div class="actions"><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>')+'<div id="detail-'+i+'"></div></article>').join(""):'<div class="empty">条件に一致する更新情報はありません。</div>';
- window.visibleRows=rows.sort((a,b)=>b.update_date.localeCompare(a.update_date));
+ const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));
+ currentPage=Math.min(Math.max(1,currentPage),pages);
+ const start=(currentPage-1)*PAGE_SIZE,shown=rows.slice(start,start+PAGE_SIZE);
+ $("results").innerHTML=shown.length?shown.map((x,j)=>{
+  const i=start+j;
+  if(mode==="catalog"){
+   return '<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">'+esc(x.enforcement_status==="CurrentEnforced"?"施行中":x.enforcement_status==="UnEnforced"?"未施行":x.enforcement_status==="PreviousEnforced"?"過去に施行":x.enforcement_status||"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.promulgation_date?'<div class="meta">公布日：'+esc(jpDate(x.promulgation_date))+'</div>':"")+'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+',this)">改正履歴・本文</button></div><div id="detail-'+i+'"></div></article>';
+  }
+  return '<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+'<div class="actions">'+(x.law_url?'<a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a>':"")+'<button class="secondary" onclick="showDetail('+i+',this)">詳細・改正履歴</button></div><div id="detail-'+i+'"></div></article>';
+ }).join(""):'<div class="empty">条件に一致する情報はありません。</div>';
+ const pag=$("pagination");
+ if(pages<=1){pag.innerHTML="";return}
+ pag.innerHTML='<button class="secondary" '+(currentPage===1?'disabled':'')+' onclick="changePage(1)">最初</button><button class="secondary" '+(currentPage===1?'disabled':'')+' onclick="changePage('+(currentPage-1)+')">前へ</button><span class="meta">'+currentPage+' / '+pages+'ページ　（'+(start+1)+'〜'+Math.min(start+PAGE_SIZE,rows.length)+'件）</span><button class="secondary" '+(currentPage===pages?'disabled':'')+' onclick="changePage('+(currentPage+1)+')">次へ</button><button class="secondary" '+(currentPage===pages?'disabled':'')+' onclick="changePage('+pages+')">最後</button>';
 }
+window.changePage=function(p){currentPage=p;render();window.scrollTo({top:0,behavior:"smooth"})};
 async function api(path){
  const url="https://laws.e-gov.go.jp/api/2/"+path+(path.includes("?")?"&":"?")+"response_format=JSON";
  const r=await fetch(url,{headers:{Accept:"application/json"}});
@@ -296,6 +309,6 @@ async function load(){
 }
 $("mode-updates").addEventListener("click",()=>{mode="updates";render()});
 $("mode-catalog").addEventListener("click",()=>{mode="catalog";render()});
-["q","from","to","kind"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",render));$("reload").addEventListener("click",load);load();
+["q","from","to","kind"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",()=>{currentPage=1;render()}));$("reload").addEventListener("click",load);load();
 </script>
 </body></html>
