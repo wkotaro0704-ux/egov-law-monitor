@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import os
 import urllib.request
+import urllib.error
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -49,6 +50,13 @@ for offset in range((TODAY-START).days+1):
             key=(record["update_date"],law_id or record["law_no"]+record["law_name"])
             items[key]=record
         print("Fetched",day)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            # e-Gov returns 404 when no update record exists for the requested date.
+            print("No update record", day)
+            continue
+        print("Fetch failed",day,repr(exc))
+        raise
     except Exception as exc:
         print("Fetch failed",day,repr(exc))
         raise
