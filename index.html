@@ -7,7 +7,7 @@
 <title>法令改正モニター</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#182230;background:#f4f6f9}
-*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:white;padding:22px 18px 18px}h1{font-size:1.35rem;margin:0 0 7px}.sub{font-size:.82rem;opacity:.86}main{max-width:900px;margin:auto;padding:16px}.panel{background:white;border:1px solid #dce2e9;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px #14213d0b}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select,button{font:inherit;border:1px solid #cbd3dd;border-radius:8px;padding:11px;background:white;min-width:0}button{background:#17365d;color:white;border:0;font-weight:600}.full{grid-column:1/-1}.meta{font-size:.82rem;color:#586575}.item{padding:14px 2px;border-bottom:1px solid #e7ebf0}.item:last-child{border:0}.name{font-weight:700;line-height:1.5}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.chip{font-size:.72rem;background:#edf2f7;padding:3px 7px;border-radius:5px;color:#334155}.item a{color:#1455a0;text-decoration:none;font-size:.86rem}.empty{color:#657184;text-align:center;padding:28px 8px}.notice{font-size:.8rem;color:#566273;line-height:1.6}.error{color:#a12b2b}.footer{text-align:center;font-size:.75rem;color:#657184;padding:12px}
+*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:white;padding:22px 18px 18px}h1{font-size:1.35rem;margin:0 0 7px}.sub{font-size:.82rem;opacity:.86}main{max-width:980px;margin:auto;padding:16px}.panel{background:white;border:1px solid #dce2e9;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px #14213d0b}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select,button{font:inherit;border:1px solid #cbd3dd;border-radius:8px;padding:11px;background:white;min-width:0}button{background:#17365d;color:white;border:0;font-weight:600;cursor:pointer}.secondary{background:#edf2f7;color:#17365d;border:1px solid #cbd3dd}.full{grid-column:1/-1}.meta{font-size:.82rem;color:#586575}.item{padding:14px 2px;border-bottom:1px solid #e7ebf0}.item:last-child{border:0}.name{font-weight:700;line-height:1.5}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.chip{font-size:.72rem;background:#edf2f7;padding:3px 7px;border-radius:5px;color:#334155}.item a,.detail a{color:#1455a0;text-decoration:none;font-size:.86rem}.empty{color:#657184;text-align:center;padding:28px 8px}.notice{font-size:.8rem;color:#566273;line-height:1.6}.error{color:#a12b2b}.footer{text-align:center;font-size:.75rem;color:#657184;padding:12px}.detail{margin-top:12px;padding:13px;background:#f7f9fc;border:1px solid #dce2e9;border-radius:10px}.detail h2{font-size:1.05rem;margin:0 0 10px}.detail h3{font-size:.92rem;margin:16px 0 7px}.detail pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f3f7;padding:10px;border-radius:7px;font-size:.76rem;max-height:360px;overflow:auto}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.actions button{font-size:.82rem;padding:8px 10px}.rev{padding:9px 0;border-bottom:1px solid #e4e9ef}.rev:last-child{border:0}.tag{display:inline-block;font-size:.72rem;background:#e8eef6;padding:3px 6px;border-radius:4px;margin-right:5px}.api-note{font-size:.78rem;color:#687587;line-height:1.5}
 @media(min-width:650px){.controls{grid-template-columns:2fr 1fr 1fr auto}.full{grid-column:auto}}
 </style>
 </head>
@@ -36,13 +36,50 @@
 <script>
 const $=id=>document.getElementById(id);let records=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function fmt(s){if(!s||s.length!==8)return s||"日付不明";return s.slice(0,4)+"/"+s.slice(4,6)+"/"+s.slice(6,8)}
+function fmt(s){s=String(s??"");if(s.length!==8)return s||"不明";return s.slice(0,4)+"/"+s.slice(4,6)+"/"+s.slice(6,8)}
 function render(){
  const q=$("q").value.trim().toLowerCase(),from=$("from").value.replaceAll("-",""),to=$("to").value.replaceAll("-",""),kind=$("kind").value;
  const rows=records.filter(x=>(!q||[x.law_name,x.amend_name,x.law_no,x.amend_no].join(" ").toLowerCase().includes(q))&&(!from||x.update_date>=from)&&(!to||x.update_date<=to)&&(!kind||x.law_type===kind));
  $("status").textContent=rows.length+"件表示 ／ 取得データ "+records.length+"件";
- $("results").innerHTML=rows.length?rows.sort((a,b)=>b.update_date.localeCompare(a.update_date)).map(x=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+(x.auth_flag==="1"?'<div class="meta">所管課確認中</div>':"")+(x.law_url?'<a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a>':"")+'</article>').join(""):'<div class="empty">条件に一致する更新情報はありません。</div>';
+ $("results").innerHTML=rows.length?rows.sort((a,b)=>b.update_date.localeCompare(a.update_date)).map((x,i)=>'<article class="item"><div class="name">'+esc(x.law_name||"法令名不明")+'</div><div class="chips"><span class="chip">'+esc(x.law_type||"種別不明")+'</span><span class="chip">更新 '+fmt(x.update_date)+'</span><span class="chip">'+(x.enforcement_flag==="1"?"未施行":x.enforcement_flag==="0"?"施行済":"施行状況不明")+'</span></div><div class="meta">'+esc(x.law_no||"")+'</div>'+(x.amend_name?'<div class="meta">改正法令：'+esc(x.amend_name)+' '+esc(x.amend_no||"")+'</div>':"")+(x.enforcement_date?'<div class="meta">施行日：'+fmt(x.enforcement_date)+' '+esc(x.enforcement_comment||"")+'</div>':"")+(x.law_url?'<div class="actions"><a href="'+esc(x.law_url)+'" target="_blank" rel="noopener">e-Govで法令本文を確認 ↗</a><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>':'<div class="actions"><button class="secondary" onclick="showDetail('+i+')">詳細・改正履歴</button></div>')+'<div id="detail-'+i+'"></div></article>').join(""):'<div class="empty">条件に一致する更新情報はありません。</div>';
+ window.visibleRows=rows.sort((a,b)=>b.update_date.localeCompare(a.update_date));
 }
+async function api(path){
+ const url="https://laws.e-gov.go.jp/api/2/"+path+(path.includes("?")?"&":"?")+"response_format=JSON";
+ const r=await fetch(url,{headers:{Accept:"application/json"}});
+ if(!r.ok)throw Error("e-Gov API HTTP "+r.status);
+ return await r.json();
+}
+function findRevisionIds(obj,out=[]){
+ if(!obj||typeof obj!=="object")return out;
+ if(Array.isArray(obj)){obj.forEach(v=>findRevisionIds(v,out));return out}
+ for(const [k,v] of Object.entries(obj)){
+  if(typeof v==="string" && /revision.?id/i.test(k))out.push(v);
+  else if(v&&typeof v==="object")findRevisionIds(v,out);
+ }
+ return [...new Set(out)];
+}
+function pretty(v){return esc(JSON.stringify(v,null,2))}
+async function showDetail(i){
+ const x=window.visibleRows?.[i];if(!x)return;
+ const box=$("detail-"+i);box.innerHTML='<div class="detail">APIから改正履歴を取得しています…</div>';
+ if(!x.law_id){box.innerHTML='<div class="detail error">法令IDが更新一覧に含まれていないため、改正履歴を取得できません。</div>';return}
+ try{
+  const data=await api("law_revisions/"+encodeURIComponent(x.law_id));
+  const ids=findRevisionIds(data);
+  box.innerHTML='<div class="detail"><h2>'+esc(x.law_name)+'</h2><div class="meta">法令ID：'+esc(x.law_id)+' ／ 法令番号：'+esc(x.law_no)+'</div><h3>改正履歴（e-Gov API Version 2）</h3><div id="revs-'+i+'"></div><div class="api-note">履歴データはAPIの返却内容を表示しています。改正区分・施行日等は返却項目がある場合に確認できます。</div><h3>API応答（原データ）</h3><details><summary>JSONを表示</summary><pre>'+pretty(data)+'</pre></details></div>';
+  const list=$("revs-"+i);
+  if(ids.length){list.innerHTML=ids.map((id,n)=>'<div class="rev"><span class="tag">履歴 '+(n+1)+'</span><code>'+esc(id)+'</code><div class="actions"><button class="secondary" onclick="loadRevision('+i+','+JSON.stringify(id)+')">この時点の条文を表示</button></div></div>').join("")}
+  else list.innerHTML='<div class="meta">レスポンスから履歴IDを抽出できませんでした。下のJSONでAPIの返却構造を確認できます。</div>';
+ }catch(e){box.innerHTML='<div class="detail error">改正履歴を取得できませんでした：'+esc(e.message)+'<p class="api-note">APIの応答形式・ブラウザからの接続制限を確認する必要があります。</p></div>'}
+}
+window.loadRevision=async function(i,id){
+ const box=$("detail-"+i);const target=box.querySelector(".detail");
+ let node=box.querySelector("#revision-data");if(!node){node=document.createElement("div");node.id="revision-data";target.appendChild(node)}
+ node.innerHTML='<h3>指定した時点の法令本文を取得中…</h3>';
+ try{const d=await api("law_data/"+encodeURIComponent(id));node.innerHTML='<h3>指定時点の法令本文</h3><pre>'+pretty(d)+'</pre><div class="api-note">JSON原データを表示しています。本文の構造化表示・条文単位の比較は、レスポンス構造を確認したうえで次の改修で追加します。</div>'}
+ catch(e){node.innerHTML='<h3 class="error">本文取得エラー</h3><div class="meta">'+esc(e.message)+'</div>'}
+};
 async function load(){ $("status").textContent="更新情報を読み込んでいます…";try{const r=await fetch("./data/updates.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();records=d.items||[];$("status").textContent="最終取得："+(d.fetched_at||"不明")+" ／ "+records.length+"件";render()}catch(e){$("status").textContent="データを読み込めませんでした。時間をおいて再読み込みしてください。";$("results").innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}}
 ["q","from","to","kind"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",render));$("reload").addEventListener("click",load);load();
 </script>
